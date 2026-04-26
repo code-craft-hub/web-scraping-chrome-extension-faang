@@ -8,6 +8,8 @@ function App() {
 
   return (
     <div className="popup-container">
+
+      <h1 className="popup-title">Hello from Content Script!</h1>
       {show && (
         <div className={`popup-content ${show ? 'opacity-100' : 'opacity-0'}`}>
           <h1>HELLO chrome</h1>

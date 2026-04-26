@@ -1,3 +1,5 @@
+@import "tailwindcss/utilities";
+
 .popup-container {
   position: fixed;
   right: 0;
@@ -9,6 +11,7 @@
   font-family: ui-sans-serif, system-ui, sans-serif;
   user-select: none;
   line-height: 1em;
+  background: purple !important;
 }
 
 .popup-content {
