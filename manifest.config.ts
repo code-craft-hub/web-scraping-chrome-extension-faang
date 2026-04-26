@@ -17,7 +17,14 @@ export default defineManifest({
   permissions: [
     'sidePanel',
     'contentSettings',
+    'alarms',
+    'accessibilityFeatures.read',
+    'accessibilityFeatures.modify',
   ],
+  background: {
+    service_worker: 'src/background/service-worker.ts',
+    type: 'module' as const,
+  },
   content_scripts: [{
     js: ['src/content/main.tsx'],
     matches: ['https://*/*'],
