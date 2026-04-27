@@ -18,6 +18,7 @@ export interface FieldInfo {
   hidden: boolean
   honeypot: boolean
   honeypotReason: string
+  conditionallyHidden: boolean
   autocomplete: string
   inShadowDom: boolean
   shadowDepth: number

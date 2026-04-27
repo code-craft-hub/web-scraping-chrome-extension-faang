@@ -170,43 +170,37 @@ function getFieldLabel(el: Element): string {
     || '(unlabeled)'
 }
 
+// CSS-based honeypot detection causes massive false positives: frameworks like Google Forms
+// hide radio/checkbox inputs with opacity:0 for custom styling, and conditional inputs
+// (e.g. "Other:" text fields) start as display:none and are shown by JS — neither is a trap.
+// Only suspicious name/id patterns are reliable honeypot signals.
 function checkHoneypot(el: Element): { is: boolean; reason: string } {
-  try {
-    const style = window.getComputedStyle(el)
-
-    // radio/checkbox inputs are routinely hidden with CSS for custom styling (opacity:0,
-    // visibility:hidden, zero-size) — these are not honeypots, skip visual checks for them
-    const type = (el.getAttribute('type') || '').toLowerCase()
-    const isSelection = type === 'radio' || type === 'checkbox'
-
-    if (style.display === 'none' && !isSelection) return { is: true, reason: 'display:none' }
-    if (style.visibility === 'hidden' && !isSelection) return { is: true, reason: 'visibility:hidden' }
-    if (parseFloat(style.opacity) === 0 && !isSelection) return { is: true, reason: 'opacity:0' }
-
-    if (style.position !== 'static' && !isSelection) {
-      if (parseFloat(style.left) < -200 || parseFloat(style.top) < -200) {
-        return { is: true, reason: 'off-screen positioned' }
-      }
-    }
-
-    const rect = el.getBoundingClientRect()
-    if (rect.width === 0 && rect.height === 0 && type !== 'hidden' && !isSelection) {
-      return { is: true, reason: 'zero-size element' }
-    }
-
-    const name = (el.getAttribute('name') || '').toLowerCase()
-    const id = el.id.toLowerCase()
-    if (/honeypot|bot_field|trap|spam|url_2|email_2|phone_2|confirm_email|website2$/i.test(`${name} ${id}`)) {
-      return { is: true, reason: `suspicious name: "${name || id}"` }
-    }
-
-    // roving tabindex is standard keyboard navigation for radio/checkbox groups
-    if (el.getAttribute('tabindex') === '-1' && !isSelection && type !== 'hidden') {
-      return { is: true, reason: 'tabindex=-1 on interactive field' }
-    }
-  } catch { /* getComputedStyle may fail in edge cases */ }
-
+  const name = (el.getAttribute('name') || '').toLowerCase()
+  const id = el.id.toLowerCase()
+  if (/\bhoneypot\b|bot_field|bot_check|trap_field|\bspam\b|_gotcha|h_email|confirm_email_2|url_2|email_2|phone_2|website2$/i.test(`${name} ${id}`)) {
+    return { is: true, reason: `suspicious name: "${name || id}"` }
+  }
   return { is: false, reason: '' }
+}
+
+// Detect inputs that are CSS-hidden (not radio/checkbox which use this pattern legitimately,
+// and not type=hidden which has its own `hidden` flag). These are conditional fields
+// revealed by JavaScript — not honeypots, just informational.
+function isCssHidden(el: Element): boolean {
+  try {
+    const type = (el.getAttribute('type') || '').toLowerCase()
+    if (type === 'radio' || type === 'checkbox' || type === 'hidden') return false
+    const style = window.getComputedStyle(el)
+    if (style.display === 'none') return true
+    if (style.visibility === 'hidden') return true
+    if (parseFloat(style.opacity) === 0) return true
+    if (style.position !== 'static') {
+      if (parseFloat(style.left) < -200 || parseFloat(style.top) < -200) return true
+    }
+    const rect = el.getBoundingClientRect()
+    if (rect.width === 0 && rect.height === 0) return true
+  } catch { /* getComputedStyle may fail in edge cases */ }
+  return false
 }
 
 function analyzeField(el: Element, inShadowDom = false, shadowDepth = 0): FieldInfo {
@@ -225,6 +219,7 @@ function analyzeField(el: Element, inShadowDom = false, shadowDepth = 0): FieldI
     hidden: type === 'hidden',
     honeypot: honey.is,
     honeypotReason: honey.reason,
+    conditionallyHidden: !honey.is && isCssHidden(el),
     autocomplete: el.getAttribute('autocomplete') || '',
     inShadowDom,
     shadowDepth,

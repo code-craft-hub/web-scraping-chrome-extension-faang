@@ -94,6 +94,14 @@ function FieldRow({ field }: { field: FieldInfo }) {
           trap
         </span>
       )}
+      {field.conditionallyHidden && !field.honeypot && (
+        <span
+          className="text-[9px] bg-gray-700 text-gray-400 px-1 rounded shrink-0"
+          title="Shown/hidden by JavaScript (e.g. an 'Other:' text input)"
+        >
+          cond
+        </span>
+      )}
       {field.hidden && !field.honeypot && (
         <span className="text-[9px] text-gray-600 shrink-0">hidden</span>
       )}
