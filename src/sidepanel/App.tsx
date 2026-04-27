@@ -7,6 +7,7 @@ import type {
   CaptchaDetection,
   Severity,
 } from "@/types/scraper";
+import applyUrls from "../apply_url.json";
 import "./App.css";
 
 type TabId = "overview" | "forms" | "protection" | "advanced";
@@ -520,6 +521,12 @@ export default function App() {
     }
   }
 
+  function openAllApplyUrls() {
+    for (const { apply_url } of applyUrls) {
+      chrome.tabs.create({ url: apply_url, active: false })
+    }
+  }
+
   function exportJson() {
     if (!data) return;
     const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -548,6 +555,13 @@ export default function App() {
         <div className="flex items-center justify-between">
           <h1 className="text-sm font-bold tracking-tight">Form Analyzer</h1>
           <div className="flex gap-1.5">
+            <button
+              onClick={openAllApplyUrls}
+              className="px-2 py-1 text-[10px] bg-emerald-700 hover:bg-emerald-600 rounded transition-colors"
+              title={`Open all ${applyUrls.length} job application URLs in new tabs`}
+            >
+              Open {applyUrls.length} Jobs
+            </button>
             {data && (
               <button
                 onClick={exportJson}
