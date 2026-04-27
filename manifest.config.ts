@@ -12,7 +12,6 @@ export default defineManifest({
     default_icon: {
       48: 'public/logo.png',
     },
-    default_popup: 'src/popup/index.html',
   },
   permissions: [
     'sidePanel',
@@ -26,5 +25,9 @@ export default defineManifest({
   }],
   side_panel: {
     default_path: 'src/sidepanel/index.html',
+  },
+  background: {
+    service_worker: 'src/background/index.ts',
+    type: 'module',
   },
 })
