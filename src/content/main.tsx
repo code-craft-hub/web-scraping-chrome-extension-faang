@@ -195,7 +195,9 @@ function checkHoneypot(el: Element): { is: boolean; reason: string } {
       return { is: true, reason: `suspicious name: "${name || id}"` }
     }
 
-    if (el.getAttribute('tabindex') === '-1' && el.getAttribute('type') !== 'hidden') {
+    // Exclude radio/checkbox — roving tabindex is standard accessibility practice for these
+    const type = el.getAttribute('type') || ''
+    if (el.getAttribute('tabindex') === '-1' && !['hidden', 'radio', 'checkbox'].includes(type)) {
       return { is: true, reason: 'tabindex=-1 on interactive field' }
     }
   } catch { /* getComputedStyle may fail in edge cases */ }

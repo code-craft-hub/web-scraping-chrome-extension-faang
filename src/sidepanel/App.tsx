@@ -485,11 +485,6 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>("overview");
 
-  useEffect(() => {
-    chrome.storage.local.get("lastAnalysis", (result) => {
-      if (result.lastAnalysis) setData(result.lastAnalysis as PageAnalysis);
-    });
-  }, []);
 
   async function analyze() {
     setLoading(true);
@@ -509,7 +504,6 @@ export default function App() {
             "Content script did not respond — try reloading the page first",
         );
       setData(response.data as PageAnalysis);
-      chrome.storage.local.set({ lastAnalysis: response.data });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

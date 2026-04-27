@@ -19,11 +19,6 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('links')
 
-  useEffect(() => {
-    chrome.storage.local.get('lastScrape', (result) => {
-      if (result.lastScrape) setData(result.lastScrape as ScrapedData)
-    })
-  }, [])
 
   async function scrape() {
     setLoading(true)
@@ -34,7 +29,6 @@ export default function App() {
       const response = await chrome.tabs.sendMessage(activeTab.id, { type: 'SCRAPE_PAGE' })
       if (!response?.success) throw new Error('Content script did not respond')
       setData(response.data)
-      chrome.storage.local.set({ lastScrape: response.data })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unknown error')
     } finally {
@@ -55,7 +49,6 @@ export default function App() {
   function clear() {
     setData(null)
     setError(null)
-    chrome.storage.local.remove('lastScrape')
   }
 
   return (
