@@ -16,7 +16,9 @@ export default defineManifest({
   },
   permissions: [
     'sidePanel',
-    'contentSettings',
+    'storage',
+    'tabs',
+    'downloads',
   ],
   content_scripts: [{
     js: ['src/content/main.tsx'],

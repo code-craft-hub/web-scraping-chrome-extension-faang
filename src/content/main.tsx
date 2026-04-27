@@ -1,14 +1,34 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import App from './views/App.tsx'
+interface ScrapedData {
+  url: string
+  title: string
+  description: string
+  scrapedAt: string
+  headings: Array<{ level: string; text: string }>
+  links: Array<{ text: string; href: string }>
+  paragraphs: string[]
+}
 
-console.log('[CRXJS] Hello world from content script!')
+function scrapePage(): ScrapedData {
+  return {
+    url: window.location.href,
+    title: document.title,
+    description: document.querySelector('meta[name="description"]')?.getAttribute('content') ?? '',
+    scrapedAt: new Date().toISOString(),
+    headings: Array.from(document.querySelectorAll('h1, h2, h3'))
+      .map(el => ({ level: el.tagName.toLowerCase(), text: el.textContent?.trim() ?? '' }))
+      .filter(h => h.text),
+    links: Array.from(document.querySelectorAll('a[href]'))
+      .map(el => ({ text: el.textContent?.trim() ?? '', href: (el as HTMLAnchorElement).href }))
+      .filter(l => l.href.startsWith('http')),
+    paragraphs: Array.from(document.querySelectorAll('p'))
+      .map(el => el.textContent?.trim() ?? '')
+      .filter(Boolean),
+  }
+}
 
-const container = document.createElement('div')
-container.id = 'crxjs-app'
-document.body.appendChild(container)
-createRoot(container).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message.type === 'SCRAPE_PAGE') {
+    sendResponse({ success: true, data: scrapePage() })
+  }
+  return true
+})
