@@ -174,18 +174,23 @@ function checkHoneypot(el: Element): { is: boolean; reason: string } {
   try {
     const style = window.getComputedStyle(el)
 
-    if (style.display === 'none') return { is: true, reason: 'display:none' }
-    if (style.visibility === 'hidden') return { is: true, reason: 'visibility:hidden' }
-    if (parseFloat(style.opacity) === 0) return { is: true, reason: 'opacity:0' }
+    // radio/checkbox inputs are routinely hidden with CSS for custom styling (opacity:0,
+    // visibility:hidden, zero-size) — these are not honeypots, skip visual checks for them
+    const type = (el.getAttribute('type') || '').toLowerCase()
+    const isSelection = type === 'radio' || type === 'checkbox'
 
-    if (style.position !== 'static') {
+    if (style.display === 'none' && !isSelection) return { is: true, reason: 'display:none' }
+    if (style.visibility === 'hidden' && !isSelection) return { is: true, reason: 'visibility:hidden' }
+    if (parseFloat(style.opacity) === 0 && !isSelection) return { is: true, reason: 'opacity:0' }
+
+    if (style.position !== 'static' && !isSelection) {
       if (parseFloat(style.left) < -200 || parseFloat(style.top) < -200) {
         return { is: true, reason: 'off-screen positioned' }
       }
     }
 
     const rect = el.getBoundingClientRect()
-    if (rect.width === 0 && rect.height === 0 && el.getAttribute('type') !== 'hidden') {
+    if (rect.width === 0 && rect.height === 0 && type !== 'hidden' && !isSelection) {
       return { is: true, reason: 'zero-size element' }
     }
 
@@ -195,9 +200,8 @@ function checkHoneypot(el: Element): { is: boolean; reason: string } {
       return { is: true, reason: `suspicious name: "${name || id}"` }
     }
 
-    // Exclude radio/checkbox — roving tabindex is standard accessibility practice for these
-    const type = el.getAttribute('type') || ''
-    if (el.getAttribute('tabindex') === '-1' && !['hidden', 'radio', 'checkbox'].includes(type)) {
+    // roving tabindex is standard keyboard navigation for radio/checkbox groups
+    if (el.getAttribute('tabindex') === '-1' && !isSelection && type !== 'hidden') {
       return { is: true, reason: 'tabindex=-1 on interactive field' }
     }
   } catch { /* getComputedStyle may fail in edge cases */ }

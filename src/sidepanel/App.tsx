@@ -487,8 +487,9 @@ export default function App() {
 
 
   async function analyze() {
-    setLoading(true);
+    setData(null);   // clear stale state so loading UI is guaranteed to render
     setError(null);
+    setLoading(true);
     try {
       const [activeTab] = await chrome.tabs.query({
         active: true,
