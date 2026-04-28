@@ -55,6 +55,11 @@ export interface HoneypotField {
   formId: string
 }
 
+export interface FillResult {
+  filled: number
+  fileFields: string[]
+}
+
 export interface IframeInfo {
   src: string
   sameOrigin: boolean

@@ -7,7 +7,9 @@ import type {
   ShadowRootInfo,
   HoneypotField,
   IframeInfo,
+  FillResult,
 } from '@/types/scraper'
+import { johnDoe, type UserProfile } from '@/johndoe'
 
 // ─── Signatures ──────────────────────────────────────────────────────────────
 
@@ -387,12 +389,192 @@ function analyzePage(): PageAnalysis {
   }
 }
 
+// ─── Form Filler ─────────────────────────────────────────────────────────────
+
+type ProfileKey = keyof UserProfile
+
+interface FieldMapping {
+  patterns: RegExp[]
+  key: ProfileKey
+}
+
+// Ordered from most-specific to least-specific so longer names win over short ones
+const FIELD_MAPPINGS: FieldMapping[] = [
+  // Name
+  { patterns: [/first[\s_-]?name/i, /given[\s_-]?name/i, /\bfname\b/i], key: 'firstName' },
+  { patterns: [/last[\s_-]?name/i, /sur[\s_-]?name/i, /family[\s_-]?name/i, /\blname\b/i], key: 'lastName' },
+  { patterns: [/full[\s_-]?name/i, /^name$/i, /your[\s_-]?name/i], key: 'fullName' },
+
+  // Contact
+  { patterns: [/\bemail\b/i, /e[\s_-]?mail[\s_-]?address/i], key: 'email' },
+  { patterns: [/\bphone\b/i, /\bmobile\b/i, /\btelephone\b/i, /\b(tele)?cel+\b/i], key: 'phone' },
+
+  // Identity
+  { patterns: [/date[\s_-]?of[\s_-]?birth/i, /\bdob\b/i, /birth[\s_-]?date/i, /\bbirthday\b/i], key: 'dateOfBirth' },
+  { patterns: [/\bgender\b/i, /\bsex\b(?!ual)/i], key: 'gender' },
+  { patterns: [/\bnationality\b/i, /\bcitizenship\b/i], key: 'nationality' },
+
+  // Address (most-specific first)
+  { patterns: [/address[\s_-]?line[\s_-]?2/i, /address2/i, /\bapt\b/i, /\bapartment\b/i, /\bsuite\b/i], key: 'addressLine2' },
+  { patterns: [/address[\s_-]?line[\s_-]?1/i, /address1/i, /street[\s_-]?address/i, /\baddress\b/i], key: 'address' },
+  { patterns: [/\bcity\b/i, /\btown\b/i, /\blocality\b/i], key: 'city' },
+  { patterns: [/\bcounty\b/i, /\bstate\b/i, /\bprovince\b/i, /\bregion\b/i], key: 'county' },
+  { patterns: [/\bcountry\b/i], key: 'country' },
+  { patterns: [/post[\s_-]?code/i, /zip[\s_-]?code/i, /postal[\s_-]?code/i, /\bzip\b/i], key: 'postcode' },
+
+  // Professional
+  { patterns: [/job[\s_-]?title/i, /current[\s_-]?title/i, /position[\s_-]?title/i, /\btitle\b/i], key: 'currentTitle' },
+  { patterns: [/current[\s_-]?(employer|company|organization)/i, /\bemployer\b/i, /company[\s_-]?name/i], key: 'currentEmployer' },
+  { patterns: [/years[\s_-]?(of[\s_-]?)?experience/i, /experience[\s_-]?years/i, /how[\s_-]?many[\s_-]?years/i], key: 'yearsExperience' },
+  { patterns: [/expected[\s_-]?salary/i, /desired[\s_-]?salary/i, /salary[\s_-]?expect/i, /\bsalary\b/i, /\bcompensation\b/i], key: 'salaryExpected' },
+  { patterns: [/notice[\s_-]?period/i], key: 'noticePeriod' },
+  { patterns: [/start[\s_-]?date/i, /available[\s_-]?from/i, /\bavailability\b/i], key: 'availableFrom' },
+  { patterns: [/right[\s_-]?to[\s_-]?work/i, /work[\s_-]?auth/i, /authorized[\s_-]?to[\s_-]?work/i, /work[\s_-]?permit/i, /work[\s_-]?eligib/i], key: 'workAuthorized' },
+  { patterns: [/\bsponsorship\b/i, /visa[\s_-]?sponsor/i, /require[\s_-]?sponsor/i, /need[\s_-]?sponsor/i], key: 'requireSponsorship' },
+
+  // Online presence
+  { patterns: [/\blinkedin\b/i], key: 'linkedin' },
+  { patterns: [/\bgithub\b/i], key: 'github' },
+  { patterns: [/\bwebsite\b/i, /\bportfolio\b/i, /personal[\s_-]?url/i, /\bhomepage\b/i], key: 'website' },
+
+  // Education
+  { patterns: [/\buniversity\b/i, /\bcollege\b/i, /\binstitution\b/i, /alma[\s_-]?mater/i, /school[\s_-]?name/i], key: 'university' },
+  { patterns: [/\bdegree\b/i, /\bqualification\b/i, /education[\s_-]?level/i, /highest[\s_-]?education/i], key: 'degree' },
+  { patterns: [/field[\s_-]?of[\s_-]?study/i, /\bmajor\b/i, /\bdiscipline\b/i, /course[\s_-]?of[\s_-]?study/i], key: 'degreeField' },
+  { patterns: [/graduation[\s_-]?year/i, /year[\s_-]?of[\s_-]?grad/i, /\bgrad[\s_-]?year\b/i], key: 'graduationYear' },
+  { patterns: [/\bgpa\b/i, /grade[\s_-]?point[\s_-]?average/i], key: 'gpa' },
+
+  // Content
+  { patterns: [/\bskills\b/i, /key[\s_-]?skills/i, /technical[\s_-]?skills/i, /competenc/i], key: 'skills' },
+  { patterns: [/professional[\s_-]?summary/i, /about[\s_-]?me/i, /\bsummary\b/i, /\bprofile\b/i, /\bbio\b/i], key: 'summary' },
+  { patterns: [/cover[\s_-]?letter/i, /motivation[\s_-]?letter/i, /why[\s_-]?(do[\s_-]?you|are[\s_-]?you|apply)/i, /\bmessage\b/i, /tell[\s_-]?us[\s_-]?about/i], key: 'coverLetter' },
+
+  // EEO
+  { patterns: [/\bethnicity\b/i, /ethnic[\s_-]?background/i, /\brace\b/i], key: 'ethnicity' },
+  { patterns: [/\bveteran\b/i, /military[\s_-]?status/i, /armed[\s_-]?forces/i], key: 'veteranStatus' },
+  { patterns: [/\bdisabilit/i, /\bdisabled\b/i], key: 'disability' },
+]
+
+function getFieldHint(el: Element): string {
+  const input = el as HTMLInputElement
+  const labelFor = input.id
+    ? (() => { try { return document.querySelector(`label[for="${CSS.escape(input.id)}"]`)?.textContent || '' } catch { return '' } })()
+    : ''
+  return [
+    input.name,
+    input.id,
+    input.placeholder,
+    el.getAttribute('aria-label'),
+    el.getAttribute('data-label'),
+    el.closest('label')?.textContent,
+    labelFor,
+    el.getAttribute('aria-labelledby')
+      ? document.getElementById(el.getAttribute('aria-labelledby')!)?.textContent
+      : '',
+  ].filter(Boolean).join(' ')
+}
+
+function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+  Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, value)
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+  el.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
+function findBestSelectOption(select: HTMLSelectElement, value: string): string | null {
+  const options = Array.from(select.options).filter(o => o.value !== '' && o.value !== '0')
+  const lower = value.toLowerCase()
+
+  // Exact value/text match
+  for (const o of options) {
+    if (o.value.toLowerCase() === lower || o.text.toLowerCase() === lower) return o.value
+  }
+  // Contains match
+  for (const o of options) {
+    if (o.text.toLowerCase().includes(lower) || lower.includes(o.text.toLowerCase())) return o.value
+  }
+  return null
+}
+
+function fillForm(): FillResult {
+  const profile = johnDoe
+  const selectors = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), select, textarea'
+  const fields = document.querySelectorAll<HTMLElement>(selectors)
+
+  let filled = 0
+  const fileFields: string[] = []
+  const handledRadioGroups = new Set<string>()
+
+  for (const el of fields) {
+    const input = el as HTMLInputElement
+    const type = input.type?.toLowerCase() || el.tagName.toLowerCase()
+
+    if (type === 'file') {
+      fileFields.push(getFieldLabel(el) || input.name || input.id || 'file input')
+      continue
+    }
+
+    const hint = getFieldHint(el)
+    if (!hint.trim()) continue
+
+    let matchedKey: ProfileKey | undefined
+    for (const { patterns, key } of FIELD_MAPPINGS) {
+      if (patterns.some(p => p.test(hint))) { matchedKey = key; break }
+    }
+    if (!matchedKey) continue
+
+    const value = profile[matchedKey]
+    if (!value) continue
+
+    if (el.tagName === 'SELECT') {
+      const optVal = findBestSelectOption(el as HTMLSelectElement, value)
+      if (optVal !== null) {
+        ;(el as HTMLSelectElement).value = optVal
+        el.dispatchEvent(new Event('change', { bubbles: true }))
+        filled++
+      }
+    } else if (type === 'radio') {
+      const groupName = input.name
+      if (handledRadioGroups.has(groupName)) continue
+      handledRadioGroups.add(groupName)
+
+      const radios = document.querySelectorAll<HTMLInputElement>(`input[type=radio][name="${CSS.escape(groupName)}"]`)
+      for (const r of radios) {
+        const rHint = (r.value + ' ' + getFieldLabel(r)).toLowerCase()
+        if (rHint.includes(value.toLowerCase()) || value.toLowerCase().includes(r.value.toLowerCase())) {
+          r.checked = true
+          r.dispatchEvent(new Event('change', { bubbles: true }))
+          filled++
+          break
+        }
+      }
+    } else if (type === 'checkbox') {
+      const truthy = /\b(yes|true|1)\b/i.test(value)
+      input.checked = truthy
+      el.dispatchEvent(new Event('change', { bubbles: true }))
+      filled++
+    } else {
+      setNativeValue(el as HTMLInputElement | HTMLTextAreaElement, value)
+      filled++
+    }
+  }
+
+  return { filled, fileFields }
+}
+
 // ─── Message Listener ────────────────────────────────────────────────────────
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === 'ANALYZE_PAGE') {
     try {
       sendResponse({ success: true, data: analyzePage() })
+    } catch (e) {
+      sendResponse({ success: false, error: String(e) })
+    }
+  }
+  if (message.type === 'FILL_FORM') {
+    try {
+      sendResponse({ success: true, result: fillForm() })
     } catch (e) {
       sendResponse({ success: false, error: String(e) })
     }

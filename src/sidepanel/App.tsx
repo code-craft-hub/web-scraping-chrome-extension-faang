@@ -6,6 +6,7 @@ import type {
   BotProtection,
   CaptchaDetection,
   Severity,
+  FillResult,
 } from "@/types/scraper";
 import applyUrls from "../apply_url.json";
 import "./App.css";
@@ -491,9 +492,27 @@ function AdvancedTab({ data }: { data: PageAnalysis }) {
 export default function App() {
   const [data, setData] = useState<PageAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
+  const [filling, setFilling] = useState(false);
+  const [fillResult, setFillResult] = useState<FillResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>("overview");
 
+  async function fillForm() {
+    setFilling(true);
+    setFillResult(null);
+    setError(null);
+    try {
+      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!activeTab.id) throw new Error("No active tab");
+      const response = await chrome.tabs.sendMessage(activeTab.id, { type: "FILL_FORM" });
+      if (!response?.success) throw new Error(response?.error || "Fill failed");
+      setFillResult(response.result as FillResult);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setFilling(false);
+    }
+  }
 
   async function analyze() {
     setData(null);   // clear stale state so loading UI is guaranteed to render
@@ -562,6 +581,14 @@ export default function App() {
             >
               Open {applyUrls.length} Jobs
             </button>
+            <button
+              onClick={fillForm}
+              disabled={filling}
+              className="px-2 py-1 text-[10px] bg-violet-700 hover:bg-violet-600 disabled:opacity-50 rounded transition-colors"
+              title="Auto-fill all form fields with John Doe's profile"
+            >
+              {filling ? "Filling…" : "Fill Form"}
+            </button>
             {data && (
               <button
                 onClick={exportJson}
@@ -583,6 +610,19 @@ export default function App() {
           <p className="text-[10px] text-gray-500 truncate">{data.url}</p>
         )}
         {error && <p className="text-[10px] text-red-400">{error}</p>}
+        {fillResult && (
+          <div className="text-[10px] leading-tight">
+            <span className="text-green-400">
+              ✓ Filled {fillResult.filled} field{fillResult.filled !== 1 ? "s" : ""}
+            </span>
+            {fillResult.fileFields.length > 0 && (
+              <span className="text-yellow-400 ml-2">
+                · {fillResult.fileFields.length} file{fillResult.fileFields.length !== 1 ? "s" : ""} need manual upload:{" "}
+                {fillResult.fileFields.join(", ")}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Tab bar */}
