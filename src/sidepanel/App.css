@@ -1,45 +1,319 @@
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+}
+
+.app-header {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid #1e293b;
+  flex-shrink: 0;
+}
+
+.header-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f1f5f9;
+  letter-spacing: -0.01em;
+}
+
+.header-sub {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+/* ── Controls ─────────────────────────────────────────────────────────── */
+
+.controls {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #1e293b;
+  flex-shrink: 0;
+}
+
+.btn {
+  flex: 1;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.btn:hover { opacity: 0.85; }
+
+.btn-pick {
+  background: #1d4ed8;
+  color: #fff;
+  border-color: #2563eb;
+}
+
+.btn-scan {
+  background: #0f766e;
+  color: #fff;
+  border-color: #0d9488;
+}
+
+.btn-cancel {
+  background: #7f1d1d;
+  color: #fca5a5;
+  border-color: #991b1b;
+  flex: 1;
+}
+
+/* ── Hint / empty ─────────────────────────────────────────────────────── */
+
+.hint-box {
+  margin: 10px 12px;
+  padding: 10px 12px;
+  background: #1e3a5f;
+  border: 1px solid #1d4ed8;
+  border-radius: 6px;
+  color: #93c5fd;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.empty-state {
+  padding: 32px 20px;
   text-align: center;
+  color: #475569;
+  line-height: 1.7;
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
-}
-.logo.crx:hover {
-  filter: drop-shadow(0 0 2em #f2bae4aa);
+.empty-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+  opacity: 0.4;
 }
 
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.empty-state strong { color: #94a3b8; }
+
+/* ── Element badge ────────────────────────────────────────────────────── */
+
+.element-badge {
+  margin: 10px 12px 4px;
+  padding: 10px 12px;
+  background: #1e293b;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  word-break: break-all;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
+.element-badge code {
+  font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  font-size: 12px;
+  color: #7dd3fc;
 }
 
-.card {
-  padding: 2em;
+.element-meta {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 4px;
 }
 
-.read-the-docs {
-  color: #888;
+/* ── Filter bar ───────────────────────────────────────────────────────── */
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #1e293b;
+}
+
+.filter-btn {
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid #334155;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.filter-btn:hover { background: #1e293b; color: #e2e8f0; }
+
+.filter-btn.active {
+  background: #1e293b;
+  color: #e2e8f0;
+  border-color: #475569;
+}
+
+/* ── Tabs ─────────────────────────────────────────────────────────────── */
+
+.tab-bar {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid #1e293b;
+  padding: 0 12px;
+}
+
+.tab {
+  padding: 8px 16px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-bottom: -1px;
+}
+
+.tab:hover { color: #e2e8f0; }
+
+.tab.active {
+  color: #38bdf8;
+  border-bottom-color: #38bdf8;
+}
+
+.tab:disabled { opacity: 0.35; cursor: default; }
+
+/* ── Techniques list ─────────────────────────────────────────────────── */
+
+.techniques-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 12px 24px;
+}
+
+.tech-card {
+  border: 1px solid #1e293b;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  overflow: hidden;
+}
+
+.tech-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: #1e293b;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: #e2e8f0;
+  transition: background 0.15s;
+}
+
+.tech-header:hover { background: #263448; }
+
+.tech-name {
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  flex: 1;
+}
+
+.tech-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.count-badge {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #334155;
+  color: #94a3b8;
+}
+
+.chevron {
+  font-size: 9px;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.tech-body {
+  padding: 12px;
+  background: #0f172a;
+  border-top: 1px solid #1e293b;
+}
+
+.tech-desc {
+  color: #94a3b8;
+  line-height: 1.6;
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+
+/* ── Code block ──────────────────────────────────────────────────────── */
+
+.label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+
+.code-block {
+  position: relative;
+  background: #020617;
+  border: 1px solid #1e293b;
+  border-radius: 6px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 10px 12px;
+  font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: #7dd3fc;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.copy-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 4px;
+  color: #94a3b8;
+  font-size: 10px;
+  padding: 2px 7px;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: system-ui, sans-serif;
+}
+
+.copy-btn:hover { background: #334155; color: #e2e8f0; }
+
+/* ── Result box ──────────────────────────────────────────────────────── */
+
+.result-box {
+  background: #0a0f1e;
+  border: 1px solid #1e293b;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: 'Cascadia Code', 'Fira Code', monospace;
+  font-size: 11px;
+  color: #a3e635;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 160px;
+  overflow-y: auto;
 }

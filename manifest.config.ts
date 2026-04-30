@@ -16,11 +16,18 @@ export default defineManifest({
   },
   permissions: [
     'sidePanel',
-    'contentSettings',
+    'activeTab',
+    'scripting',
+    'storage',
+    'tabs',
   ],
+  background: {
+    service_worker: 'src/background/index.ts',
+    type: 'module',
+  },
   content_scripts: [{
     js: ['src/content/main.tsx'],
-    matches: ['https://*/*'],
+    matches: ['https://*/*', 'http://*/*'],
   }],
   side_panel: {
     default_path: 'src/sidepanel/index.html',
